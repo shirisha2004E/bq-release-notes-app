@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Hub</title>
+    
+    <!-- Meta tags for SEO & social sharing -->
+    <meta name="description" content="A premium, interactive dashboard to browse, search, and share Google Cloud BigQuery release notes. Stay updated and tweet important changes easily.">
+    <meta name="keywords" content="BigQuery, Google Cloud, Release Notes, SQL, Data Warehouse, Cloud Engineering">
+    <meta name="author" content="Antigravity Team">
+    
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar or Header Banner -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database"></i>
+                    <i class="fa-solid fa-bolt pulse-icon"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery <span>Release Notes</span></h1>
+                    <p class="subtitle">Stay synced with the latest Google Cloud BigQuery developments</p>
+                </div>
+            </div>
+            <div class="header-status" id="connection-status">
+                <span class="status-dot green"></span>
+                <span class="status-text" id="sync-time-text">Loading feed...</span>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Filter & Action Control Bar -->
+            <section class="controls-panel" aria-label="Filters and Actions">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, partition, JSON)..." autocomplete="off">
+                    <span class="shortcut-badge" title="Press '/' to search">/</span>
+                    <button id="clear-search-btn" class="clear-btn" aria-label="Clear search" style="display: none;">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                
+                <div class="filters-group">
+                    <div class="select-wrapper">
+                        <i class="fa-solid fa-tags filter-icon"></i>
+                        <select id="type-filter" aria-label="Filter by type">
+                            <option value="all">All Types</option>
+                            <option value="feature">Features</option>
+                            <option value="issue">Issues</option>
+                            <option value="changed">Changes</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="select-wrapper">
+                        <i class="fa-solid fa-arrow-down-wide-short filter-icon"></i>
+                        <select id="sort-order" aria-label="Sort order">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                        </select>
+                    </div>
+
+                    <button id="refresh-btn" class="primary-btn" aria-label="Refresh notes">
+                        <i class="fa-solid fa-rotate-right" id="refresh-icon"></i>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Stats Bar -->
+            <div class="stats-bar" id="stats-bar" style="display: none;">
+                <span id="results-count-text">Showing 0 updates</span>
+                <div class="active-filters" id="active-filters-list"></div>
+            </div>
+
+            <!-- Notes Cards Container -->
+            <section class="notes-grid" id="notes-container">
+                <!-- Skeleton Loading State -->
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+            </section>
+
+            <!-- Empty State -->
+            <div class="empty-state" id="empty-state" style="display: none;">
+                <div class="empty-icon-wrapper">
+                    <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <h3>No updates found</h3>
+                <p>Try refining your search keyword or clearing the type filters.</p>
+                <button id="reset-filters-btn" class="secondary-btn">Reset All Filters</button>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Data fetched from <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">Google Cloud BigQuery Feeds <i class="fa-solid fa-arrow-up-right-from-square"></i></a></p>
+            <p class="copyright">&copy; 2026 BigQuery Release Notes Hub &bull; Built with Flask & Vanilla Web Technologies</p>
+        </footer>
+    </div>
+
+    <!-- Tweet Composer Modal -->
+    <div class="modal-backdrop" id="tweet-modal" aria-hidden="true" role="dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fa-brands fa-x-twitter"></i>
+                    <h2>Share Update on X</h2>
+                </div>
+                <button class="close-modal-btn" id="close-modal-btn" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="update-preview-box">
+                    <span class="preview-label">Original Update</span>
+                    <div class="preview-meta">
+                        <span id="modal-update-date"><i class="fa-regular fa-calendar"></i> June 15, 2026</span>
+                        <span id="modal-update-badge" class="type-badge">Feature</span>
+                    </div>
+                    <p id="modal-update-text">Use Gemini Cloud Assist to analyze SQL queries...</p>
+                </div>
+                
+                <div class="composer-group">
+                    <label for="tweet-textarea" class="composer-label">Draft Tweet</label>
+                    <textarea id="tweet-textarea" rows="5" placeholder="What's happening?"></textarea>
+                    
+                    <div class="composer-footer">
+                        <span class="char-counter" id="char-counter">280</span>
+                        <div class="sharing-tips">
+                            <i class="fa-solid fa-lightbulb"></i>
+                            <span>Pre-filled link points to the source documentation.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="secondary-btn" id="cancel-tweet-btn">Cancel</button>
+                <button class="tweet-submit-btn" id="submit-tweet-btn">
+                    <i class="fa-brands fa-x-twitter"></i>
+                    <span>Tweet Now</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Main JavaScript Application -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
